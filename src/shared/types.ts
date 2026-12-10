@@ -177,3 +177,6 @@ export const DEFAULT_POT: Pot = { total: 0 }
 
 export const CHALLONGE_CREDENTIAL_EXPIRED = 'CHALLONGE_CREDENTIAL_EXPIRED'
 export const GOOGLE_CREDENTIAL_EXPIRED = 'GOOGLE_CREDENTIAL_EXPIRED'
+
+// Must match the privacy policy URL on the Google OAuth consent screen.
+export const PRIVACY_POLICY_URL = 'https://greensidegaming.org/privacy.html'

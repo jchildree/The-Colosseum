@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { useAsyncAction } from '../hooks/useAsyncAction'
-import { CRED } from '../../shared/types'
+import { CRED, PRIVACY_POLICY_URL } from '../../shared/types'
 import { THEMES } from '../theme'
 import type { ThemeId } from '../../shared/types'
 
@@ -240,6 +240,18 @@ export function Settings({
             connectError={connectChallonge.error}
             disconnectLoading={disconnectChallonge.loading}
           />
+          <p style={{ margin: '0.875rem 0 0', fontSize: '0.85rem', color: 'var(--color-muted)' }}>
+            How these connections use and protect your data:{' '}
+            <a
+              href={PRIVACY_POLICY_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="privacy-policy-link"
+              style={{ color: 'var(--color-silver)', textDecoration: 'underline' }}
+            >
+              Privacy Policy
+            </a>
+          </p>
         </div>
 
         <div style={CARD}>
