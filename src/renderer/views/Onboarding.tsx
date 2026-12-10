@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { PRIVACY_POLICY_URL } from '../../shared/types'
 
 type Step = 'welcome' | 'google' | 'challonge' | 'done'
 
@@ -136,6 +137,20 @@ function GoogleStep({ onNext }: { onNext: () => void }): JSX.Element {
         .
       </p>
 
+      <p style={{ color: 'var(--color-muted)', fontSize: '0.8rem', lineHeight: 1.6, marginBottom: '1.5rem' }}>
+        Your signups and token stay on this computer. See exactly what the app accesses and how it is
+        protected in the{' '}
+        <a
+          href={PRIVACY_POLICY_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ color: 'var(--color-silver)', textDecoration: 'underline', cursor: 'pointer' }}
+        >
+          Privacy Policy
+        </a>
+        .
+      </p>
+
       {status === 'waiting' && (
         <p style={{ color: 'var(--color-gold)', fontSize: '0.85rem', marginBottom: '1rem' }}>
           Browser opened — complete sign-in, then return here.
@@ -156,7 +171,7 @@ function GoogleStep({ onNext }: { onNext: () => void }): JSX.Element {
             className="btn-gold"
             style={{ flex: 1 }}
           >
-            {status === 'waiting' ? 'Waiting for browser…' : 'Sign in with Google'}
+            {status === 'waiting' ? 'Waiting for browser…' : 'Connect Google account'}
           </button>
         ) : (
           <button onClick={onNext} className="btn-gold" style={{ flex: 1 }}>

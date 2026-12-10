@@ -112,4 +112,10 @@ describe('Settings view', () => {
       expect(onBackgroundChange).toHaveBeenCalledWith(null)
     })
   })
+
+  it('links to the privacy policy shown on the Google consent screen', async () => {
+    render(<Settings />)
+    const link = await screen.findByTestId('privacy-policy-link')
+    expect(link).toHaveAttribute('href', 'https://greensidegaming.org/privacy.html')
+  })
 })
