@@ -1,5 +1,6 @@
-import { CARD, EYEBROW, LABEL, PRIMARY_BUTTON, disabledIf } from './ui'
-import { rankKey, type Rank, type SourceEntry } from '../utils/tiers'
+import { useState } from 'react'
+import { CARD, EYEBROW, LABEL, PRIMARY_BUTTON, GHOST_BUTTON, disabledIf } from './ui'
+import { rankKey, parseEightsFile, type Rank, type SourceEntry } from '../utils/tiers'
 import { TIERS, type Player, type Ranks, type Tier } from '../../shared/types'
 
 interface TierListProps {
@@ -9,16 +10,31 @@ interface TierListProps {
   saved: Ranks
   paste: string
   canSort: boolean
+  hasFile: boolean
+  onFile: (text: string) => void
   onPaste: (text: string) => void
   onRanksChange: (next: Ranks) => void
   onSort: () => void
 }
 
-export function TierList({ players, source, ranks, saved, paste, canSort, onPaste, onRanksChange, onSort }: TierListProps): JSX.Element {
+export function TierList({ players, source, ranks, saved, paste, canSort, hasFile, onFile, onPaste, onRanksChange, onSort }: TierListProps): JSX.Element {
+  const [fileError, setFileError] = useState('')
   const rows = [...TIERS, undefined]
   const sortable = canSort && Object.keys(ranks).length > 0
   const taken = new Set(players.flatMap(p => [p.name, p.discordHandle.replace(/^@/, ''), saved[rankKey(p)]?.alias ?? '']).map(s => s.toLowerCase()))
-  const unmatched = source.filter(e => !taken.has(e.name.toLowerCase()))
+  const unmatched = [...new Map(source.map(e => [e.name, e])).values()].filter(
+    e => !taken.has(e.name.toLowerCase()) && !(e.handle && taken.has(e.handle.toLowerCase())),
+  )
+
+  async function importFile(input: HTMLInputElement): Promise<void> {
+    const file = input.files?.[0]
+    input.value = '' // so choosing the same file again re-imports it
+    if (!file) return
+    const text = await file.text()
+    const valid = parseEightsFile(text) !== null
+    setFileError(valid ? '' : `${file.name} is not an 8s tier export.`)
+    if (valid) onFile(text)
+  }
 
   function choose(player: Player, value: string): void {
     const key = rankKey(player)
@@ -49,6 +65,15 @@ export function TierList({ players, source, ranks, saved, paste, canSort, onPast
           }}
         />
       </label>
+
+      <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
+        <label style={LABEL}>
+          Import 8s tier file{' '}
+          <input type="file" accept=".json,application/json" onChange={e => void importFile(e.target)} />
+        </label>
+        {hasFile && <button onClick={() => onFile('')} style={GHOST_BUTTON}>Remove imported file</button>}
+        {fileError && <span role="alert" style={{ ...LABEL, color: 'var(--color-gold)' }}>{fileError}</span>}
+      </div>
 
       {rows.map(tier => {
         const members = players.filter(p => ranks[p.name]?.tier === tier)

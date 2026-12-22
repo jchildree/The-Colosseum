@@ -6,6 +6,30 @@ import { DEFAULT_TOURNEY, DEFAULT_DRAFT, DEFAULT_DRAFT_SESSION } from '../../../
 const signups = ['Al', 'Bo', 'Cy'].map(name => ({ name, discordHandle: '', submittedAt: '2026-01-01T00:00:00Z' }))
 
 describe('Draft category mode with a tier list', () => {
+  it('imports an 8s file and refuses anything else', async () => {
+    const api = {
+      getSignups: vi.fn().mockResolvedValue(signups),
+      getDraft: vi.fn().mockResolvedValue(DEFAULT_DRAFT),
+      getTourney: vi.fn().mockResolvedValue({ ...DEFAULT_TOURNEY, teamSize: 2, draftStyle: 'category' }),
+      getDraftSession: vi.fn().mockResolvedValue(DEFAULT_DRAFT_SESSION),
+      getRanks: vi.fn().mockResolvedValue({}),
+      saveDraft: vi.fn().mockResolvedValue(undefined),
+      saveDraftSession: vi.fn().mockResolvedValue(undefined),
+    }
+    Object.assign(window, { api })
+    render(<Draft />)
+    const input = await screen.findByLabelText(/Import 8s tier file/)
+    const upload = (text: string) =>
+      fireEvent.change(input, { target: { files: [{ name: 'x.json', text: () => Promise.resolve(text) }] } })
+
+    upload('nonsense')
+    expect((await screen.findByRole('alert')).textContent).toBe('x.json is not an 8s tier export.')
+    expect(api.saveDraftSession).not.toHaveBeenCalled()
+
+    upload(JSON.stringify([{ displayName: 'Al', discordUsername: null, tier: 'A', rating: 1600 }]))
+    expect(await screen.findByDisplayValue('A')).toBe(screen.getByLabelText('Rank for Al'))
+  })
+
   it('names the team that will actually receive a reverse-order category pick', async () => {
     Object.assign(window, { api: {
       getSignups: vi.fn().mockResolvedValue(signups),

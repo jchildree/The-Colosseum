@@ -8,7 +8,7 @@ import { PickWheel } from '../components/PickWheel'
 import { CategoryBoard } from '../components/CategoryBoard'
 import { TierList } from '../components/TierList'
 import { Substitutes } from '../components/Substitutes'
-import { parseRankList, resolveRanks, cutCategories, substitutes } from '../utils/tiers'
+import { parseRankList, parseEightsFile, resolveRanks, cutCategories, substitutes } from '../utils/tiers'
 import { GHOST_BUTTON, PRIMARY_BUTTON, VIEW_TITLE, disabledIf } from '../components/ui'
 import {
   computeTeamCount,
@@ -65,6 +65,7 @@ export function Draft({ onChanged }: DraftProps = {}): JSX.Element {
   const [activeCategory, setActiveCategory] = useState('')
   const [savedRanks, setSavedRanks] = useState<Ranks>({})
   const [rankPaste, setRankPaste] = useState('')
+  const [rankFile, setRankFile] = useState('')
   const [dropped, setDropped] = useState<string[]>([])
   const sessionRef = useRef<DraftSession>(DEFAULT_DRAFT_SESSION)
   const prevPickCountRef = useRef(0)
@@ -80,6 +81,7 @@ export function Draft({ onChanged }: DraftProps = {}): JSX.Element {
     ]).then(([s, d, t, session, ranks]) => {
       setSavedRanks(ranks)
       setRankPaste(session.rankPaste ?? '')
+      setRankFile(session.rankFile ?? '')
       setDropped(session.dropped ?? [])
       setSignups(s)
       setTourney(t)
@@ -115,7 +117,8 @@ export function Draft({ onChanged }: DraftProps = {}): JSX.Element {
   const categories = categoryLabels(tourney?.teamSize ?? 4)
   const activeCat = activeCategory || categories[0] || ''
 
-  const source = parseRankList(rankPaste)
+  // Pasted lines come last so they override the imported file.
+  const source = [...(parseEightsFile(rankFile) ?? []), ...parseRankList(rankPaste)]
   const ranks = resolveRanks(signups, source, savedRanks)
 
   function saveSession(patch: Partial<DraftSession>): void {
@@ -422,6 +425,8 @@ export function Draft({ onChanged }: DraftProps = {}): JSX.Element {
             saved={savedRanks}
             paste={rankPaste}
             canSort={picks.length === 0}
+            hasFile={rankFile !== ''}
+            onFile={text => { setRankFile(text); saveSession({ rankFile: text }) }}
             onPaste={text => { setRankPaste(text); saveSession({ rankPaste: text }) }}
             onRanksChange={handleRanksChange}
             onSort={handleSortIntoCategories}

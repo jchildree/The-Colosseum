@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { parseRankList, resolveRanks, cutCategories, substitutes, nextSub } from '../../src/renderer/utils/tiers'
+import { parseRankList, parseEightsFile, resolveRanks, cutCategories, substitutes, nextSub } from '../../src/renderer/utils/tiers'
 import type { Player } from '../../src/shared/types'
 
 const player = (name: string, discordHandle = ''): Player => ({ name, discordHandle, submittedAt: '2026-01-01T00:00:00Z' })
@@ -34,6 +34,28 @@ describe('resolveRanks', () => {
     const names = ['a', 'b', 'c', 'd', 'e', 'f']
     const ranks = resolveRanks(names.map(n => player(n)), parseRankList('a 60\nb 50\nc 40\nd 40\ne 20\nf 10'), {})
     expect(names.map(n => ranks[n].tier)).toEqual(['S', 'A', 'B', 'B', 'D', 'Banga/F'])
+  })
+})
+
+describe('parseEightsFile', () => {
+  const row = (displayName: string, discordUsername: string | null, tier: string | null, rating = 1500) =>
+    ({ displayName, discordUsername, discordUserId: '1', tier, rating, seriesPlayed: 9 })
+
+  it('uses file tiers as is and never derives one for unranked players', () => {
+    const file = JSON.stringify([row('Ghost', 'gh0st', 'Banga', 1700), row('Soap', null, null, 1900)])
+    const ranks = resolveRanks([player('Simon', '@gh0st'), player('Soap')], parseEightsFile(file)!, {})
+    expect(ranks).toEqual({ Simon: { tier: 'Banga/F', rating: 1700, manual: false } })
+  })
+
+  it('does not match on a display name two people share', () => {
+    const file = JSON.stringify([row('Ghost', 'one', 'S'), row('Ghost', 'two', 'D')])
+    expect(resolveRanks([player('Ghost')], parseEightsFile(file)!, {})).toEqual({})
+    expect(resolveRanks([player('G', 'two')], parseEightsFile(file)!, {}).G.tier).toBe('D')
+  })
+
+  it('rejects other files', () => {
+    expect(parseEightsFile('name,tier')).toBeNull()
+    expect(parseEightsFile('{"players":[]}')).toBeNull()
   })
 })
 

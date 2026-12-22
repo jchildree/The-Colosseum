@@ -2,6 +2,7 @@ import { TIERS, type Player, type Tier, type Ranks, type DraftPick } from '../..
 
 export interface SourceEntry {
   name: string
+  handle?: string
   tier?: Tier
   rating?: number
 }
@@ -27,6 +28,31 @@ export function parseRankList(text: string): SourceEntry[] {
   })
 }
 
+/**
+ * The 8s site's export. Its tiers are used as is: a rating is only kept to order
+ * players inside a tier, never to work one out. Returns null if it isn't that file.
+ */
+export function parseEightsFile(text: string): SourceEntry[] | null {
+  let rows: unknown
+  try {
+    rows = JSON.parse(text.replace(/^\uFEFF/, ''))
+  } catch {
+    return null
+  }
+  if (!Array.isArray(rows) || !rows.every(r => typeof r?.displayName === 'string')) return null
+
+  const names = rows.map(r => r.displayName.trim().toLowerCase())
+  return rows.map((r, i) => {
+    const handle = typeof r.discordUsername === 'string' ? r.discordUsername : undefined
+    // Display names aren't unique; a shared one must not match a signup by itself.
+    const shared = names.indexOf(names[i]) !== names.lastIndexOf(names[i])
+    const name = shared ? `${r.displayName} (${handle ?? i + 1})` : r.displayName
+    const tier = r.tier === 'Banga' ? 'Banga/F' : TIERS.find(t => t === r.tier)
+    if (!tier) return { name, handle }
+    return { name, handle, tier, rating: typeof r.rating === 'number' ? r.rating : undefined }
+  })
+}
+
 const norm = (s: string): string => s.trim().replace(/^@/, '').toLowerCase()
 
 export function rankKey(p: Player): string {
@@ -35,7 +61,7 @@ export function rankKey(p: Player): string {
 
 /** Saved manual rank wins; otherwise match the source by saved alias, handle, then name. */
 export function resolveRanks(players: Player[], source: SourceEntry[], saved: Ranks): Record<string, Rank> {
-  const byName = new Map(source.map(e => [norm(e.name), e]))
+  const byName = new Map(source.flatMap(e => [e.name, e.handle].flatMap(k => (k ? [[norm(k), e] as const] : []))))
   const out: Record<string, Rank> = {}
   const rated: { player: string; rating: number }[] = []
 
@@ -45,7 +71,7 @@ export function resolveRanks(players: Player[], source: SourceEntry[], saved: Ra
       .map(k => (k ? byName.get(norm(k)) : undefined))
       .find(Boolean)
     if (mine?.tier) out[p.name] = { tier: mine.tier, manual: true }
-    else if (entry?.tier) out[p.name] = { tier: entry.tier, manual: false }
+    else if (entry?.tier) out[p.name] = { tier: entry.tier, rating: entry.rating, manual: false }
     else if (entry?.rating !== undefined) rated.push({ player: p.name, rating: entry.rating })
   }
 

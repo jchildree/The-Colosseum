@@ -137,6 +137,7 @@ export interface DraftSession {
   pickQueue: PickQueueEntry[]
   categories?: Record<string, string>   // playerName -> category label (A, B, ...)
   rankPaste?: string         // pasted tier list text for this tournament
+  rankFile?: string          // imported 8s export (JSON text) for this tournament
   dropped?: string[]         // players replaced by a substitute
 }
 
