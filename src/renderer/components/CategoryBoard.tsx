@@ -2,7 +2,7 @@ import { useState, type CSSProperties } from 'react'
 import { DndContext, DragEndEvent, useDraggable, useDroppable } from '@dnd-kit/core'
 import { PlayerCard } from './PlayerCard'
 import { PickWheel } from './PickWheel'
-import { filterPlayersByName } from '../utils/draftModes'
+import { filterPlayersByName, categoryTeamOrder } from '../utils/draftModes'
 import type { Player, DraftPick } from '../../shared/types'
 
 const POOL_ID = 'pool'
@@ -40,7 +40,7 @@ export function CategoryBoard({
     new Set(picks.filter(p => categoryOf[p.playerName] === label).map(p => p.teamName))
   const nextTeamFor = (label: string): string | null => {
     const filled = teamsFilledFor(label)
-    return teamNames.find(t => !filled.has(t)) ?? null
+    return categoryTeamOrder(teamNames, categories.indexOf(label)).find(t => !filled.has(t)) ?? null
   }
 
   const activeMembers = membersOf(activeCategory).filter(p => !drafted.has(p.name))

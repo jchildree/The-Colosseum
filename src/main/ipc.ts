@@ -1,5 +1,5 @@
 import { ipcMain, shell } from 'electron'
-import { readTourney, saveTourney, readSignups, saveSignups, readDraft, saveDraft, readSync, saveSync, readDraftSession, saveDraftSession, buildDraftFromPicks, clearTournamentData, readConfig, saveConfig, readBalances, saveBalances, readPot, savePot } from './store'
+import { readTourney, saveTourney, readSignups, saveSignups, readDraft, saveDraft, readSync, saveSync, readDraftSession, saveDraftSession, buildDraftFromPicks, clearTournamentData, readConfig, saveConfig, readBalances, saveBalances, readPot, savePot, readRanks, saveRanks } from './store'
 import { getCredential, saveCredential, deleteCredential } from './keychain'
 import { pushToChallonge, startTournament, startTournamentV1, fetchMatches, fetchMatchesV1, updateMatch, updateMatchV1 } from './integrations/challonge'
 import { updateGoogleForm, fetchSignups, revokeGoogleToken } from './integrations/google'
@@ -7,7 +7,7 @@ import { beginGoogleOAuth } from './auth/google-oauth'
 import { beginChallongeOAuth } from './auth/challonge-oauth'
 import { GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, CHALLONGE_CLIENT_ID, CHALLONGE_CLIENT_SECRET, CHALLONGE_API_KEY } from './auth/oauth-config'
 import { backgroundDataUrl, chooseBackground, removeBackground } from './appearance'
-import type { Tourney, DraftPick, OnboardingStatus, DraftSession, ThemeId, Appearance, Balances, Pot, Player } from '../shared/types'
+import type { Tourney, DraftPick, OnboardingStatus, DraftSession, ThemeId, Appearance, Balances, Pot, Player, Ranks } from '../shared/types'
 import { CRED, CHALLONGE_CREDENTIAL_EXPIRED, GOOGLE_CREDENTIAL_EXPIRED, THEME_IDS } from '../shared/types'
 import { withCredentialGuard } from './credential-guard'
 
@@ -155,6 +155,9 @@ export function registerIpcHandlers(): void {
 
   ipcMain.handle('get-draft-session', () => readDraftSession())
   ipcMain.handle('save-draft-session', (_e, s: DraftSession) => saveDraftSession(s))
+
+  ipcMain.handle('get-ranks', () => readRanks())
+  ipcMain.handle('save-ranks', (_e, r: Ranks) => saveRanks(r))
 
   ipcMain.handle('open-external', (_e, url: string) => shell.openExternal(url))
 

@@ -1,7 +1,7 @@
 import * as fs from 'fs'
 import * as path from 'path'
 import { app } from 'electron'
-import type { Tourney, Signups, Draft, Sync, AppConfig, DraftSession, DraftPick, Team, Balances, Pot } from '../shared/types'
+import type { Tourney, Signups, Draft, Sync, AppConfig, DraftSession, DraftPick, Team, Balances, Pot, Ranks } from '../shared/types'
 import { DEFAULT_TOURNEY, DEFAULT_DRAFT, DEFAULT_SYNC, DEFAULT_CONFIG, DEFAULT_DRAFT_SESSION, DEFAULT_POT } from '../shared/types'
 
 function dataDir(): string {
@@ -59,6 +59,10 @@ export function saveConfig(c: AppConfig): void { writeJson('config.json', c) }
 
 export function readDraftSession(): DraftSession { return readJson('draft-session.json', DEFAULT_DRAFT_SESSION) }
 export function saveDraftSession(s: DraftSession): void { writeJson('draft-session.json', s) }
+
+// Not in TOURNAMENT_DATA_FILES: manual ranks survive a tournament reset.
+export function readRanks(): Ranks { return readJson('ranks.json', {}) }
+export function saveRanks(r: Ranks): void { writeJson('ranks.json', r) }
 
 export function readBalances(): Balances { return readJson('balances.json', []) }
 export function saveBalances(b: Balances): void { writeJson('balances.json', b) }

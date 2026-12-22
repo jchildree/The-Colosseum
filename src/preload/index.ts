@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { Tourney, Signups, Draft, DraftPick, Sync, CredentialService, DraftSession, ChallongeMatch, ChallongeParticipant, Appearance, ThemeId, Player, Balances, Pot } from '../shared/types'
+import type { Tourney, Signups, Draft, DraftPick, Sync, CredentialService, DraftSession, ChallongeMatch, ChallongeParticipant, Appearance, ThemeId, Player, Balances, Pot, Ranks } from '../shared/types'
 
 const api = {
   getTourney: (): Promise<Tourney> => ipcRenderer.invoke('get-tourney'),
@@ -45,6 +45,9 @@ const api = {
 
   getDraftSession: (): Promise<DraftSession> => ipcRenderer.invoke('get-draft-session'),
   saveDraftSession: (s: DraftSession): Promise<void> => ipcRenderer.invoke('save-draft-session', s),
+
+  getRanks: (): Promise<Ranks> => ipcRenderer.invoke('get-ranks'),
+  saveRanks: (r: Ranks): Promise<void> => ipcRenderer.invoke('save-ranks', r),
 
   openExternal: (url: string): Promise<void> => ipcRenderer.invoke('open-external', url),
 
