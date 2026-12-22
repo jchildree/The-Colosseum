@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { CARD, EYEBROW, LABEL, PRIMARY_BUTTON, GHOST_BUTTON, disabledIf } from './ui'
 import { rankKey, parseEightsFile, type Rank, type SourceEntry } from '../utils/tiers'
+import { parseTierSheet } from '../utils/tierSheet'
 import { TIERS, type Player, type Ranks, type Tier } from '../../shared/types'
 
 interface TierListProps {
@@ -30,9 +31,10 @@ export function TierList({ players, source, ranks, saved, paste, canSort, hasFil
     const file = input.files?.[0]
     input.value = '' // so choosing the same file again re-imports it
     if (!file) return
-    const text = await file.text()
-    const valid = parseEightsFile(text) !== null
-    setFileError(valid ? '' : `${file.name} is not an 8s tier export.`)
+    // Excel sheets are converted to the 8s export shape, so both are saved the same way.
+    const text = /\.xlsx$/i.test(file.name) ? await parseTierSheet(await file.arrayBuffer()) : await file.text()
+    const valid = text !== null && parseEightsFile(text) !== null
+    setFileError(valid ? '' : `${file.name} is not an 8s tier export or an Excel tier sheet.`)
     if (valid) onFile(text)
   }
 
@@ -68,8 +70,8 @@ export function TierList({ players, source, ranks, saved, paste, canSort, hasFil
 
       <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
         <label style={LABEL}>
-          Import 8s tier file{' '}
-          <input type="file" accept=".json,application/json" onChange={e => void importFile(e.target)} />
+          Import 8s tier file or Excel sheet (.xlsx){' '}
+          <input type="file" accept=".json,.xlsx,application/json" onChange={e => void importFile(e.target)} />
         </label>
         {hasFile && <button onClick={() => onFile('')} style={GHOST_BUTTON}>Remove imported file</button>}
         {fileError && <span role="alert" style={{ ...LABEL, color: 'var(--color-gold)' }}>{fileError}</span>}
