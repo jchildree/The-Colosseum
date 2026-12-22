@@ -23,7 +23,7 @@ describe('Draft category mode with a tier list', () => {
       fireEvent.change(input, { target: { files: [{ name: 'x.json', text: () => Promise.resolve(text) }] } })
 
     upload('nonsense')
-    expect((await screen.findByRole('alert')).textContent).toBe('x.json is not an 8s tier export.')
+    expect((await screen.findByRole('alert')).textContent).toBe('x.json is not an 8s tier export or an Excel tier sheet.')
     expect(api.saveDraftSession).not.toHaveBeenCalled()
 
     upload(JSON.stringify([{ displayName: 'Al', discordUsername: null, tier: 'A', rating: 1600 }]))
