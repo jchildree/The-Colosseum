@@ -51,6 +51,11 @@ export function categoryLabels(teamSize: number): string[] {
   return Array.from({ length: n }, (_, i) => String.fromCharCode(65 + i))
 }
 
+/** Team pick order for a category: reverses on every other category. */
+export function categoryTeamOrder(teamNames: string[], categoryIndex: number): string[] {
+  return categoryIndex % 2 === 0 ? teamNames : [...teamNames].reverse()
+}
+
 /**
  * Persistence (buildDraftFromPicks) drops teams that have no picks, so a reload
  * can come back with fewer teams than the tournament needs. Re-add auto-named
