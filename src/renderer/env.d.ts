@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import type { Tourney, Signups, Draft, DraftPick, Sync, CredentialService, DraftSession, ChallongeMatch, ChallongeParticipant, Appearance, ThemeId, Player, Balances, Pot } from '../shared/types'
+import type { Tourney, Signups, Draft, DraftPick, Sync, CredentialService, DraftSession, Ranks, ChallongeMatch, ChallongeParticipant, Appearance, ThemeId, Player, Balances, Pot } from '../shared/types'
 
 declare global {
   interface Window {
@@ -28,6 +28,8 @@ declare global {
       clearTournament: () => Promise<void>
       getDraftSession: () => Promise<DraftSession>
       saveDraftSession: (s: DraftSession) => Promise<void>
+      getRanks: () => Promise<Ranks>
+      saveRanks: (r: Ranks) => Promise<void>
       openExternal: (url: string) => Promise<void>
       disconnectGoogle: () => Promise<void>
       disconnectChallonge: () => Promise<void>

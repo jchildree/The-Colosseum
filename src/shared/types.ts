@@ -136,6 +136,8 @@ export interface DraftSession {
   currentPickIndex: number
   pickQueue: PickQueueEntry[]
   categories?: Record<string, string>   // playerName -> category label (A, B, ...)
+  rankPaste?: string         // pasted tier list text for this tournament
+  dropped?: string[]         // players replaced by a substitute
 }
 
 export const DEFAULT_DRAFT_SESSION: DraftSession = {
@@ -144,6 +146,12 @@ export const DEFAULT_DRAFT_SESSION: DraftSession = {
   currentPickIndex: 0,
   pickQueue: [],
 }
+
+export const TIERS = ['S', 'A', 'B', 'C', 'D', 'Banga/F'] as const
+export type Tier = (typeof TIERS)[number]
+
+/** Manual rank choices, keyed by lowercased Discord handle (or name). Kept across tournaments. */
+export type Ranks = Record<string, { tier?: Tier; alias?: string }>
 
 export interface ChallongeMatch {
   id: string

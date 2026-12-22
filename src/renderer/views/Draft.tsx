@@ -6,6 +6,9 @@ import { PlayerCard } from '../components/PlayerCard'
 import { TeamRoster } from '../components/TeamRoster'
 import { PickWheel } from '../components/PickWheel'
 import { CategoryBoard } from '../components/CategoryBoard'
+import { TierList } from '../components/TierList'
+import { Substitutes } from '../components/Substitutes'
+import { parseRankList, resolveRanks, cutCategories, substitutes } from '../utils/tiers'
 import { GHOST_BUTTON, PRIMARY_BUTTON, VIEW_TITLE, disabledIf } from '../components/ui'
 import {
   computeTeamCount,
@@ -19,7 +22,7 @@ import {
   filterPlayersByName,
   buildSnakeQueue,
 } from '../utils/draftModes'
-import type { Player, Team, DraftPick, Tourney, DraftSession } from '../../shared/types'
+import type { Player, Team, DraftPick, Tourney, DraftSession, Ranks } from '../../shared/types'
 import { DEFAULT_DRAFT_SESSION } from '../../shared/types'
 
 type DraftMode = 'random' | 'snake' | 'manual' | 'category'
@@ -59,6 +62,9 @@ export function Draft({ onChanged }: DraftProps = {}): JSX.Element {
   const [timerRunning, setTimerRunning] = useState(false)
   const [categoryOf, setCategoryOf] = useState<Record<string, string>>({})
   const [activeCategory, setActiveCategory] = useState('')
+  const [savedRanks, setSavedRanks] = useState<Ranks>({})
+  const [rankPaste, setRankPaste] = useState('')
+  const [dropped, setDropped] = useState<string[]>([])
   const sessionRef = useRef<DraftSession>(DEFAULT_DRAFT_SESSION)
   const prevPickCountRef = useRef(0)
   const loadedRef = useRef(false)
@@ -69,7 +75,11 @@ export function Draft({ onChanged }: DraftProps = {}): JSX.Element {
       window.api.getDraft(),
       window.api.getTourney(),
       window.api.getDraftSession(),
-    ]).then(([s, d, t, session]) => {
+      window.api.getRanks(),
+    ]).then(([s, d, t, session, ranks]) => {
+      setSavedRanks(ranks)
+      setRankPaste(session.rankPaste ?? '')
+      setDropped(session.dropped ?? [])
       setSignups(s)
       setTourney(t)
       sessionRef.current = session
@@ -103,6 +113,35 @@ export function Draft({ onChanged }: DraftProps = {}): JSX.Element {
   const currentSnakeTeam = snakeQueue[snakePickIdx] ?? null
   const categories = categoryLabels(tourney?.teamSize ?? 4)
   const activeCat = activeCategory || categories[0] || ''
+
+  const source = parseRankList(rankPaste)
+  const ranks = resolveRanks(signups, source, savedRanks)
+
+  function saveSession(patch: Partial<DraftSession>): void {
+    const session = { ...sessionRef.current, ...patch }
+    sessionRef.current = session
+    void window.api.saveDraftSession(session)
+  }
+
+  function handleRanksChange(next: Ranks): void {
+    setSavedRanks(next)
+    void window.api.saveRanks(next)
+  }
+
+  function handleSortIntoCategories(): void {
+    const next = cutCategories(playerNames, ranks, categories)
+    setCategoryOf(next)
+    saveSession({ categories: next })
+  }
+
+  function handleSubIn(leaving: string, sub: string): void {
+    // The sub takes over the leaving player's category slot.
+    updateCategory(sub, categoryOf[leaving])
+    setPicks(prev => prev.map(p => (p.playerName === leaving ? { ...p, playerName: sub } : p)))
+    const next = [...dropped, leaving]
+    setDropped(next)
+    saveSession({ dropped: next })
+  }
 
   function updateCategory(player: string, category: string | null): void {
     setCategoryOf(prev => {
@@ -231,6 +270,8 @@ export function Draft({ onChanged }: DraftProps = {}): JSX.Element {
     setPicks([])
     setSnakePickIdx(0)
     setPendingSnakePick(null)
+    setDropped([])
+    saveSession({ dropped: [] })
   }
 
   const modeBtn = (m: DraftMode): CSSProperties => ({
@@ -373,6 +414,17 @@ export function Draft({ onChanged }: DraftProps = {}): JSX.Element {
 
       {mode === 'category' ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.125rem' }}>
+          <TierList
+            players={signups}
+            source={source}
+            ranks={ranks}
+            saved={savedRanks}
+            paste={rankPaste}
+            canSort={picks.length === 0}
+            onPaste={text => { setRankPaste(text); saveSession({ rankPaste: text }) }}
+            onRanksChange={handleRanksChange}
+            onSort={handleSortIntoCategories}
+          />
           <CategoryBoard
             players={signups}
             categories={categories}
@@ -383,6 +435,13 @@ export function Draft({ onChanged }: DraftProps = {}): JSX.Element {
             onSetActive={setActiveCategory}
             onAssign={updateCategory}
             onWinner={handleCategoryWinner}
+          />
+          <Substitutes
+            subs={substitutes(categoryOf, ranks, picks, dropped)}
+            drafted={picks.map(p => p.playerName)}
+            categoryOf={categoryOf}
+            ranks={ranks}
+            onSubIn={handleSubIn}
           />
           <TeamRoster
             teams={teams}
